@@ -1,0 +1,33 @@
+name: CI for pull requests (Windows installer)
+
+on:
+  pull_request:
+    paths:
+      - distributions/otelcol-mackerel/windows/**
+      - distributions/otelcol-mackerel/manifest.yaml
+      - distributions/otelcol-mackerel/generate.go
+      - .github/workflows/on-pull-request-windows.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    # Validate that the Windows binary, zip and MSI still build. The real
+    # release build/upload lives in on-push-beta-version-tag.yml; this job only
+    # runs on PRs that touch the Windows packaging and does not upload anything.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install WiX Toolset v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Build binary, zip and MSI
+        shell: cmd
+        working-directory: distributions/otelcol-mackerel/windows
+        run: call build.bat 0.0.0
